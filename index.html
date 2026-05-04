@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>time until you never meet again</title>
+  <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue-deep: #050d1a;
+      --blue-mid: #0a1a30;
+      --blue-muted: #0e2040;
+      --blue-fog: #1a3a5c;
+      --blue-light: #2a5a8c;
+      --blue-pale: #4a7aaa;
+      --blue-ghost: #6a9ac0;
+      --text-dim: #7a9ebb;
+      --text-mid: #a0bfd8;
+      --text-bright: #c8dff0;
+      --text-white: #e8f2fa;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      background: var(--blue-deep);
+      font-family: 'Cormorant Garamond', serif;
+      color: var(--text-mid);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* Rain */
+    .rain-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .raindrop {
+      position: absolute;
+      top: -20px;
+      width: 1px;
+      background: linear-gradient(to bottom, transparent, rgba(100, 160, 220, 0.25));
+      border-radius: 0 0 2px 2px;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      to { transform: translateY(110vh); opacity: 0; }
+    }
+
+    /* Fog layers */
+    .fog {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .fog::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 40% at 50% 100%, rgba(10, 30, 60, 0.6) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 30% at 20% 60%, rgba(5, 15, 35, 0.4) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 30% at 80% 40%, rgba(5, 15, 35, 0.4) 0%, transparent 70%);
+      animation: fog-drift 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes fog-drift {
+      from { opacity: 0.7; transform: scaleX(1); }
+      to   { opacity: 1;   transform: scaleX(1.04); }
+    }
+
+    /* Subtle ripple / water texture at bottom */
+    .water {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 120px;
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .water::before, .water::after {
+      content: '';
+      position: absolute;
+      left: -50%;
+      width: 200%;
+      height: 100px;
+      border-radius: 43%;
+      background: rgba(10, 25, 50, 0.35);
+    }
+    .water::before {
+      bottom: -40px;
+      animation: ripple 9s linear infinite;
+    }
+    .water::after {
+      bottom: -50px;
+      animation: ripple 12s linear infinite reverse;
+      opacity: 0.5;
+    }
+
+    @keyframes ripple {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    /* Page layout */
+    .page {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100vh;
+      gap: 0;
+    }
+
+    /* Eyebrow */
+    .eyebrow {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-style: italic;
+      font-size: clamp(0.75rem, 1.5vw, 1rem);
+      letter-spacing: 0.35em;
+      color: var(--text-dim);
+      text-transform: lowercase;
+      margin-bottom: 1.2rem;
+      opacity: 0;
+      animation: fade-up 1.4s ease forwards 0.3s;
+    }
+
+    /* Main title */
+    .title {
+      font-family: 'IM Fell English', serif;
+      font-weight: 400;
+      font-size: clamp(1.4rem, 3.5vw, 2.4rem);
+      color: var(--text-bright);
+      text-align: center;
+      letter-spacing: 0.04em;
+      line-height: 1.35;
+      margin-bottom: 3rem;
+      opacity: 0;
+      animation: fade-up 1.4s ease forwards 0.6s;
+      text-shadow: 0 0 60px rgba(74, 122, 170, 0.35);
+    }
+
+    /* Countdown block — 40% height */
+    .countdown-wrap {
+      width: 100%;
+      height: 40vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      animation: fade-up 1.4s ease forwards 1s;
+    }
+
+    .countdown {
+      display: flex;
+      gap: clamp(1rem, 4vw, 3.5rem);
+      align-items: flex-end;
+    }
+
+    .unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .unit-value {
+      font-family: 'IM Fell English', serif;
+      font-size: clamp(3.5rem, 9vw, 8rem);
+      font-weight: 400;
+      color: var(--text-bright);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      text-shadow:
+        0 0 30px rgba(100, 154, 192, 0.45),
+        0 0 80px rgba(42, 90, 140, 0.25);
+      transition: opacity 0.18s ease;
+      min-width: 2ch;
+      text-align: center;
+    }
+
+    .unit-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-style: italic;
+      font-size: clamp(0.6rem, 1.2vw, 0.85rem);
+      letter-spacing: 0.3em;
+      color: var(--text-dim);
+      text-transform: lowercase;
+    }
+
+    .sep {
+      font-family: 'IM Fell English', serif;
+      font-size: clamp(3rem, 7vw, 6.5rem);
+      color: var(--blue-fog);
+      line-height: 1;
+      margin-bottom: 0.5rem;
+      opacity: 0.6;
+    }
+
+    /* Bottom caption */
+    .caption {
+      margin-top: 3.5rem;
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-style: italic;
+      font-size: clamp(0.7rem, 1.3vw, 0.9rem);
+      letter-spacing: 0.2em;
+      color: var(--text-dim);
+      opacity: 0;
+      animation: fade-up 1.4s ease forwards 1.4s;
+    }
+
+    /* Decorative horizontal rule */
+    .rule {
+      width: clamp(80px, 20vw, 180px);
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--blue-fog), transparent);
+      margin: 1.5rem auto 0;
+      opacity: 0;
+      animation: fade-up 1.4s ease forwards 1.6s;
+    }
+
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 40%, rgba(3, 8, 18, 0.75) 100%);
+    }
+
+    /* Expired state */
+    .expired {
+      font-family: 'IM Fell English', serif;
+      font-size: clamp(1.5rem, 4vw, 2.8rem);
+      color: var(--text-dim);
+      font-style: italic;
+      text-align: center;
+      text-shadow: 0 0 40px rgba(74, 122, 170, 0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="rain-container" id="rain"></div>
+  <div class="fog"></div>
+  <div class="water"></div>
+  <div class="vignette"></div>
+
+  <div class="page">
+    <div class="eyebrow">10 · 05 · 2026 &nbsp;·&nbsp; 10:00 am IST</div>
+    <h1 class="title">time until you never<br><em>meet again</em></h1>
+
+    <div class="countdown-wrap">
+      <div class="countdown" id="countdown">
+        <div class="unit">
+          <span class="unit-value" id="days">00</span>
+          <span class="unit-label">days</span>
+        </div>
+        <span class="sep">·</span>
+        <div class="unit">
+          <span class="unit-value" id="hours">00</span>
+          <span class="unit-label">hours</span>
+        </div>
+        <span class="sep">·</span>
+        <div class="unit">
+          <span class="unit-value" id="minutes">00</span>
+          <span class="unit-label">minutes</span>
+        </div>
+        <span class="sep">·</span>
+        <div class="unit">
+          <span class="unit-value" id="seconds">00</span>
+          <span class="unit-label">seconds</span>
+        </div>
+      </div>
+    </div>
+
+    <p class="caption">every second brings the silence closer</p>
+    <div class="rule"></div>
+  </div>
+
+  <script>
+    // ── Rain ──────────────────────────────────────────────────────────────
+    const rainContainer = document.getElementById('rain');
+    for (let i = 0; i < 70; i++) {
+      const drop = document.createElement('div');
+      drop.className = 'raindrop';
+      const left = Math.random() * 100;
+      const dur  = 1.4 + Math.random() * 2.6;
+      const h    = 40  + Math.random() * 80;
+      const del  = Math.random() * dur;
+      const op   = 0.12 + Math.random() * 0.22;
+      drop.style.cssText = `
+        left:${left}%;
+        height:${h}px;
+        opacity:${op};
+        animation-duration:${dur}s;
+        animation-delay:-${del}s;
+      `;
+      rainContainer.appendChild(drop);
+    }
+
+    // ── Countdown ─────────────────────────────────────────────────────────
+    // Target: 10 May 2026, 10:00 AM IST (UTC+5:30) → UTC 04:30
+    const target = new Date('2026-05-10T04:30:00Z');
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function tick() {
+      const now  = new Date();
+      const diff = target - now;
+
+      if (diff <= 0) {
+        document.getElementById('countdown').innerHTML =
+          '<p class="expired">the time has passed.<br><em>so have they.</em></p>';
+        return;
+      }
+
+      const totalSec = Math.floor(diff / 1000);
+      const s = totalSec % 60;
+      const m = Math.floor(totalSec / 60) % 60;
+      const h = Math.floor(totalSec / 3600) % 24;
+      const d = Math.floor(totalSec / 86400);
+
+      document.getElementById('days').textContent    = pad(d);
+      document.getElementById('hours').textContent   = pad(h);
+      document.getElementById('minutes').textContent = pad(m);
+      document.getElementById('seconds').textContent = pad(s);
+    }
+
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
